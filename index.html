@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Современный ИИ-сетап: интерактивный граф терминов</title>
+<meta name="description" content="Интерактивная карта базовых понятий современных ИИ-систем: от голой модели (LLM) и рантайм-харнеса до оркестратора, субагентов, роя и Software Factory." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://kate25409.github.io/ai-setup-graph/" />
+<meta property="og:title" content="Современный ИИ-сетап: интерактивный граф терминов" />
+<meta property="og:description" content="От модели (LLM) до Software Factory: наглядная интерактивная схема связей между агентом, харнесами, оркестратором, субагентами и роем. Канал @how_to_count_anything." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Современный ИИ-сетап: интерактивный граф терминов" />
+<meta name="twitter:description" content="От модели (LLM) до Software Factory: наглядная интерактивная схема связей между агентом, харнесами, оркестратором, субагентами и роем." />
+<!-- После заливки preview.png добавь раскомментированный URL:
+<meta property="og:image" content="https://kate25409.github.io/ai-setup-graph/preview.png" />
+<meta name="twitter:image" content="https://kate25409.github.io/ai-setup-graph/preview.png" />
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ui-bg: #f2f4ea;
+    --ui-bar: #ebeee2;
+    --ui-fg: #1f241e;
+    --ui-muted: #5c6559;
+    --ui-border: rgba(63, 72, 60, 0.15);
+    --ui-code-bg: #e7eadf;
+    --dot-crimson: #9d2a22;
+    --dot-example: rgba(157, 42, 34, 0.50);
+    --dot-sage: #aeb8a9;
+    --accent-hover: #a02c24;
+    --fb-radius: 10px;
+    --rm-font: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  body.night {
+    --ui-bg: #171a16;
+    --ui-bar: #131612;
+    --ui-fg: #e7ece4;
+    --ui-muted: #8f998b;
+    --ui-border: rgba(182, 194, 177, 0.14);
+    --ui-code-bg: #10130f;
+    --dot-crimson: #c9463c;
+    --dot-example: rgba(201, 70, 60, 0.54);
+    --dot-sage: #8c9987;
+    --accent-hover: #df5c52;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--ui-bg);
+    color: var(--ui-fg);
+    font-family: var(--rm-font);
+    font-size: 12px;
+    line-height: 1.5;
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+
+  .app {
+    width: 100%;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Scalable botanical canvas */
+  .plate {
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+    width: 100%;
+    padding: 0;
+    background: #f2f4ea;
+    overflow: hidden;
+    transition: background 0.25s ease;
+  }
+
+  .plate.night {
+    background: #171a16;
+  }
+
+  canvas#treeCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  canvas#treeCanvas.dragging {
+    cursor: grabbing;
+  }
+
+  canvas#treeCanvas.pointing {
+    cursor: pointer;
+  }
+
+  /* Quiet HUD inside plate */
+  .plate-credit {
+    position: absolute;
+    left: 14px;
+    top: 12px;
+    font-family: var(--rm-font);
+    font-size: 9.5px;
+    color: #5b6358;
+    text-decoration: none;
+    opacity: 0.82;
+    border-bottom: 1px solid transparent;
+    transition: color 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
+    z-index: 6;
+  }
+
+  .plate-credit:hover {
+    color: var(--accent-hover);
+    border-bottom-color: var(--accent-hover);
+    opacity: 1;
+  }
+
+  .plate.night .plate-credit {
+    color: #969f92;
+  }
+
+  .plate-legend {
+    position: absolute;
+    right: 14px;
+    top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--rm-font);
+    font-size: 9.5px;
+    color: #5b6358;
+    pointer-events: none;
+  }
+
+  .plate.night .plate-legend {
+    color: #969f92;
+  }
+
+  .leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .leg-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .leg-dash {
+    width: 14px;
+    height: 0;
+    border-top: 1.5px dashed #5b6358;
+    display: inline-block;
+  }
+
+  .plate.night .leg-dash {
+    border-top-color: #969f92;
+  }
+
+  @media (max-width: 640px) {
+    .plate-legend {
+      top: 32px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      max-width: calc(100% - 28px);
+      gap: 6px 10px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--ui-bg) 86%, transparent);
+    }
+  }
+
+  @media (max-width: 520px) {
+    .hud-hint {
+      display: none;
+    }
+  }
+
+  .hud-hint {
+    position: absolute;
+    left: 14px;
+    bottom: 12px;
+    font-family: var(--rm-font);
+    font-size: 9.5px;
+    color: #6c7468;
+    opacity: 0.78;
+    pointer-events: none;
+  }
+
+  .plate.night .hud-hint {
+    color: #8c9588;
+  }
+
+  .hud-controls {
+    position: absolute;
+    right: 12px;
+    bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .hud-btn {
+    appearance: none;
+    border: 1px solid rgba(64, 72, 60, 0.2);
+    background: rgba(242, 244, 234, 0.85);
+    color: #2f362d;
+    font-family: var(--rm-font);
+    font-size: 10.5px;
+    line-height: 1;
+    height: 24px;
+    min-width: 24px;
+    padding: 0 7px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .hud-btn:hover {
+    border-color: var(--accent-hover);
+  }
+
+  .plate.night .hud-btn {
+    border-color: rgba(182, 192, 177, 0.22);
+    background: rgba(23, 26, 22, 0.85);
+    color: #dfe4dc;
+  }
+
+  /* Click tooltip anchored to selected node (draggable around node centroid) */
+  .node-tooltip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 268px;
+    max-width: calc(100% - 24px);
+    max-height: calc(100% - 64px);
+    overflow-y: auto;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #fafbf6;
+    border: 1px solid rgba(63, 72, 60, 0.24);
+    box-shadow: 0 10px 28px rgba(34, 40, 32, 0.16);
+    color: #262d24;
+    z-index: 12;
+    display: none;
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: none;
+    transition: opacity 0.15s ease;
+  }
+
+  .node-tooltip.dimmed {
+    opacity: 0.42;
+  }
+
+  .node-tooltip.dragging {
+    cursor: grabbing;
+    user-select: none;
+    box-shadow: 0 14px 34px rgba(34, 40, 32, 0.22);
+  }
+
+  .node-tooltip.open {
+    display: block;
+  }
+
+  .plate.night .node-tooltip {
+    background: #1d211c;
+    border-color: rgba(182, 194, 177, 0.26);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+    color: #e7ece4;
+  }
+
+  .tip-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .tip-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--rm-font);
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #626b5f;
+  }
+
+  .plate.night .tip-kicker {
+    color: #939d8f;
+  }
+
+  .tip-close {
+    appearance: none;
+    border: none;
+    background: none;
+    color: #626b5f;
+    font-size: 14px;
+    line-height: 1;
+    padding: 0 2px;
+    cursor: pointer;
+  }
+
+  .tip-close:hover {
+    color: #9d2a22;
+  }
+
+  .plate.night .tip-close {
+    color: #939d8f;
+  }
+
+  .plate.night .tip-close:hover {
+    color: #df5c52;
+  }
+
+  .tip-title {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: inherit;
+  }
+
+  .tip-sub {
+    font-family: var(--rm-font);
+    font-size: 9.5px;
+    color: #626b5f;
+    margin-top: 1px;
+  }
+
+  .plate.night .tip-sub {
+    color: #939d8f;
+  }
+
+  .tip-desc {
+    margin: 7px 0 0 0;
+    font-size: 11.8px;
+    line-height: 1.5;
+    color: #363e34;
+  }
+
+  .plate.night .tip-desc {
+    color: #cfd6cb;
+  }
+
+  .tip-links {
+    margin-top: 9px;
+    padding-top: 7px;
+    border-top: 1px solid rgba(63, 72, 60, 0.12);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+
+  .plate.night .tip-links {
+    border-top-color: rgba(182, 194, 177, 0.14);
+  }
+
+  .tip-jump {
+    appearance: none;
+    border: none;
+    background: none;
+    padding: 0;
+    font: inherit;
+    font-size: 10.6px;
+    font-weight: 500;
+    color: #9d2a22;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(157, 42, 34, 0.28);
+  }
+
+  .tip-jump:hover {
+    border-bottom-color: #9d2a22;
+  }
+
+  .plate.night .tip-jump {
+    color: #df6960;
+    border-bottom-color: rgba(223, 105, 96, 0.34);
+  }
+
+  /* Pinned editorial detail panel below canvas (fixed height prevents hover jump) */
+  .editorial {
+    flex: 0 0 auto;
+    height: 146px;
+    background: var(--ui-bar);
+    border-top: 1px solid var(--ui-border);
+    padding: 12px 18px 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    overflow-y: auto;
+    z-index: 20;
+    transition: background 0.25s ease, border-color 0.25s ease;
+  }
+
+  @media (max-width: 640px) {
+    .editorial {
+      grid-template-columns: 1fr;
+      gap: 10px;
+      height: 176px;
+    }
+  }
+
+  .ed-kicker {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--rm-font);
+    font-size: 9.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ui-muted);
+    margin-bottom: 3px;
+  }
+
+  .ed-title {
+    margin: 0 0 4px 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--ui-fg);
+  }
+
+  .ed-desc {
+    margin: 0;
+    font-size: 11.6px;
+    line-height: 1.52;
+    color: var(--ui-muted);
+  }
+
+  .ed-right {
+    border-left: 1px solid var(--ui-border);
+    padding-left: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  @media (max-width: 640px) {
+    .ed-right {
+      border-left: none;
+      padding-left: 0;
+      border-top: 1px solid var(--ui-border);
+      padding-top: 8px;
+    }
+  }
+
+  .ed-sublabel {
+    font-family: var(--rm-font);
+    font-size: 9.2px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ui-muted);
+  }
+
+  .neighbors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 10px;
+  }
+
+  .nb-link {
+    appearance: none;
+    border: none;
+    background: none;
+    padding: 0;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ui-fg);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border-bottom: 1px solid color-mix(in srgb, var(--ui-fg) 24%, transparent);
+  }
+
+  .nb-link:hover {
+    border-bottom-color: var(--accent-hover);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- BOTANICAL HIERARCHICAL GRAPH VIEW (04 TOP -> 01 BOTTOM) -->
+  <div class="plate" id="plate">
+    <canvas id="treeCanvas"></canvas>
+
+    <a class="plate-credit" href="https://t.me/how_to_count_anything" target="_blank" rel="noopener noreferrer">@how_to_count_anything</a>
+
+    <div class="plate-legend">
+      <span class="leg-item"><span class="leg-dot" style="background:var(--dot-crimson);"></span>понятие</span>
+      <span class="leg-item"><span class="leg-dot" style="background:var(--dot-example);"></span>пример</span>
+      <span class="leg-item"><span class="leg-dot" style="background:var(--dot-sage);"></span>слой / деталь</span>
+      <span class="leg-item"><span class="leg-dash"></span>возврат на доработку</span>
+    </div>
+
+    <div class="node-tooltip" id="nodeTooltip" role="dialog" aria-hidden="true">
+      <div class="tip-head">
+        <span class="tip-kicker"><span class="leg-dot" id="tipDot"></span><span id="tipKicker"></span></span>
+        <button class="tip-close" id="tipClose" title="Закрыть (Esc)">×</button>
+      </div>
+      <h4 class="tip-title" id="tipTitle"></h4>
+      <div class="tip-sub" id="tipSub"></div>
+      <p class="tip-desc" id="tipDesc"></p>
+      <div class="tip-links" id="tipLinks"></div>
+    </div>
+
+    <div class="hud-hint">кликни узел — описание · тяни — живая ветка · скролл — зум</div>
+
+    <div class="hud-controls">
+      <button class="hud-btn" id="togglePlate" title="Переключить тон холста">ночь</button>
+      <button class="hud-btn" id="zoomOut" title="Отдалить">−</button>
+      <button class="hud-btn" id="zoomReset" title="Сбросить вид">⌖</button>
+      <button class="hud-btn" id="zoomIn" title="Приблизить">+</button>
+    </div>
+  </div>
+
+  <div class="editorial">
+    <div>
+      <div class="ed-kicker" id="edKickerWrap" style="display:none;">
+        <span class="leg-dot" id="edDot" style="background:#9d2a22;"></span>
+        <span id="edKicker"></span>
+      </div>
+      <h3 class="ed-title" id="edTitle"></h3>
+      <p class="ed-desc" id="edDesc"></p>
+    </div>
+    <div class="ed-right">
+      <div class="ed-sublabel" id="edSublabel">Ключевые узлы иерархии</div>
+      <div class="neighbors" id="edNeighbors"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const WORLD_W = 712;
+const WORLD_H = 900;
+
+const THEMES = {
+  paper: {
+    bg: "#f2f4ea",
+    crimson: "#9d2a22",
+    crimsonStroke: "#6d1b15",
+    crimsonLight: "#b83b32",
+    example: "rgba(157, 42, 34, 0.50)",
+    exampleActive: "rgba(157, 42, 34, 0.86)",
+    sage: "rgba(167, 178, 162, 0.72)",
+    sageActive: "rgba(134, 146, 129, 0.88)",
+    sageSolid: "#a7b2a2",
+    sageStroke: "rgba(74, 84, 70, 0.42)",
+    bud: "rgba(176, 186, 171, 0.85)",
+    budActive: "rgba(124, 136, 119, 0.96)",
+    stem: "rgba(63, 72, 60, 0.56)",
+    stemActive: "rgba(157, 42, 34, 0.90)",
+    stemActiveGray: "rgba(76, 86, 73, 0.92)",
+    stemDim: "rgba(63, 72, 60, 0.10)",
+    auraCrimson: "rgba(157, 42, 34, 0.14)",
+    auraGray: "rgba(96, 108, 92, 0.20)",
+    edgeCapGray: "#485245",
+    ink: "#262d24",
+    inkMuted: "#626b5f",
+    tierLine: "rgba(63, 72, 60, 0.09)",
+    tierNum: "#9d2a22",
+    halo: "rgba(242, 244, 234, 0.92)"
+  },
+  night: {
+    bg: "#171a16",
+    crimson: "#c9463c",
+    crimsonStroke: "#f0847a",
+    crimsonLight: "#df5c52",
+    example: "rgba(201, 70, 60, 0.50)",
+    exampleActive: "rgba(223, 92, 82, 0.90)",
+    sage: "rgba(146, 158, 141, 0.44)",
+    sageActive: "rgba(174, 186, 169, 0.68)",
+    sageSolid: "#8c9987",
+    sageStroke: "rgba(195, 206, 190, 0.42)",
+    bud: "rgba(146, 158, 141, 0.62)",
+    budActive: "rgba(186, 198, 181, 0.88)",
+    stem: "rgba(182, 194, 177, 0.36)",
+    stemActive: "rgba(218, 86, 76, 0.94)",
+    stemActiveGray: "rgba(198, 208, 193, 0.85)",
+    stemDim: "rgba(182, 194, 177, 0.07)",
+    auraCrimson: "rgba(201, 70, 60, 0.22)",
+    auraGray: "rgba(182, 194, 177, 0.22)",
+    edgeCapGray: "#c0cab9",
+    ink: "#e7ece4",
+    inkMuted: "#909a8c",
+    tierLine: "rgba(182, 194, 177, 0.08)",
+    tierNum: "#d4564c",
+    halo: "rgba(23, 26, 22, 0.90)"
+  }
+};
+
+let plateMode = "paper";
+
+// Inverted hierarchy: 04 TOP -> 01 BOTTOM
+const TIERS = [
+  { id: "t4", num: "04", title: ["FACTORY"], sub: "конвейер", yStart: 16, yLabel: 46 },
+  { id: "t3", num: "03", title: ["МНОГО", "АГЕНТОВ"], sub: "координация", yStart: 224, yLabel: 254 },
+  { id: "t2", num: "02", title: ["ОДИН", "АГЕНТ"], sub: "агент и среда", yStart: 446, yLabel: 476 },
+  { id: "t1", num: "01", title: ["МОДЕЛЬ"], sub: "ядро", yStart: 718, yLabel: 746 }
+];
+
+const NODES = [
+  // ── TIER 04: SOFTWARE FACTORY (TOP CROWN) ──
+  { id: "otk", label: "Независимая проверка", tier: "t4", kind: "crimson", r: 12.5, x: 356, y: 76, lp: "top",
+    desc: "Самая критичная часть фабрики (внешняя приёмка / ОТК): результат оценивает не пишущий агент, а отдельная система — по спецификации и критериям приёмки. Если тест не пройден, задача автоматически возвращается в оркестратор на доработку." },
+  { id: "holdout", label: "Скрытые проверки", tier: "t4", kind: "bud", r: 4.8, x: 248, y: 64, lp: "left",
+    desc: "Holdout-тесты: скрытые сценарии приёмки, которых пишущий агент не видит, — защита от «читерства» и подгонки решения под видимые тесты." },
+  { id: "twins", label: "Симулятор среды", tier: "t4", kind: "bud", r: 4.8, x: 464, y: 64, lp: "right",
+    desc: "Digital Twins: поведенческие симуляторы внешних сервисов (авторизации, платежей, Slack, Jira и др.), чтобы безопасно и быстро гонять сотни автопроверок без реальных API и лимитов." },
+
+  { id: "specs", label: "Люди", tier: "t4", kind: "crimson", r: 10.5, x: 180, y: 130, lp: "bottom",
+    desc: "Точка входа фабрики: люди не пишут код руками, но ставят задачу, описывают требования и критерии приёмки, а также проектируют саму фабрику." },
+  { id: "criteria", label: "Критерии приёмки", tier: "t4", kind: "bud", r: 4.5, x: 102, y: 104, lp: "top",
+    desc: "Проверяемые условия «что значит готово», которые человек задаёт на входе вместо ручной реализации." },
+
+  { id: "factory", label: "Software Factory", tier: "t4", kind: "sage", r: 21, x: 356, y: 162, lp: "right",
+    desc: "Сквозной замкнутый конвейер создания и доставки продукта. Весь цикл разработки, проверок и выката автоматизирован; за людьми — постановка задач, спецификации и инженерия фабрики." },
+  { id: "dark_f", label: "Dark Factory", tier: "t4", kind: "bud", r: 4.8, x: 458, y: 200, lp: "right",
+    desc: "Радикальный подвид Software Factory, где люди не только не пишут, но и вообще не проверяют код глазами — всё держится на независимой проверке." },
+
+  { id: "cicd", label: "Автодоставка продукта", tier: "t4", kind: "crimson", r: 10.5, x: 564, y: 120, lp: "bottom",
+    desc: "Автоматический выкат результата к реальным пользователям после независимой проверки (выкладка в прод, CI/CD, постепенный раскат на часть пользователей) без ручной сборки." },
+  { id: "telemetry", label: "Телеметрия", tier: "t4", kind: "bud", r: 4.5, x: 636, y: 178, lp: "bottom",
+    desc: "Мониторинг живого продукта: если у пользователей случился сбой, телеметрия сама превращает его в новую задачу на входе оркестратора." },
+
+  // ── TIER 03: TEAM / COORDINATION («ЦЕХ») ──
+  // Left branch: Subagents
+  { id: "subagents", label: "Субагенты", tier: "t3", kind: "crimson", r: 12.5, x: 204, y: 288, lp: "right",
+    desc: "Вертикальная система (дерево: родитель → дети): главный агент дробит задачу и порождает временных помощников под узкие подзадачи. Стандарт «по умолчанию» — работает и внутри одного рантайм-харнеса, и поверх нескольких через оркестратор." },
+  { id: "sub_tree", label: "Иерархия родитель → дети", tier: "t3", kind: "bud", r: 4.5, x: 122, y: 254, lp: "top",
+    desc: "Помощники не общаются друг с другом напрямую — просто выполняют поручение и возвращают итог главному агенту." },
+  { id: "ctx_iso", label: "Чистый контекст", tier: "t3", kind: "bud", r: 4.8, x: 112, y: 314, lp: "bottom",
+    desc: "Главная польза субагентов (изоляция контекста): помощник перечитал 40 файлов, а главному агенту вернул короткую выжимку, не засоряя его память." },
+
+  // Right branch: Swarm (factually accurate peer mechanisms)
+  { id: "board", label: "Общая доска", tier: "t3", kind: "bud", r: 5.2, x: 492, y: 248, lp: "top",
+    desc: "Общий список задач, откуда агенты в рое сами разбирают работу без микроменеджмента сверху." },
+  { id: "peer_chat", label: "Прямой чат", tier: "t3", kind: "bud", r: 5.2, x: 436, y: 282, lp: "left",
+    desc: "Горизонтальная связь: агенты переписываются друг с другом напрямую — сверяют детали, спорят и проверяют чужие шаги." },
+  { id: "coordinator", label: "Координатор", tier: "t3", kind: "bud", r: 5.2, x: 548, y: 282, lp: "right",
+    desc: "Практический гибрид: в больших роях всё равно добавляют лёгкого координатора, иначе агенты начинают мешать друг другу и буксовать." },
+  { id: "swarm", label: "Рой / Swarm", tier: "t3", kind: "crimson", r: 12.5, x: 492, y: 318, lp: "bottom",
+    desc: "Горизонтальная команда параллельных агентов с общей доской задач и прямым чатом (на практике обычно с лёгким координатором). Пока экспериментальный режим и сильно дороже по токенам. Работает и внутри отдельных харнесов (в Google Antigravity — команда /swarm, в Claude Code — режим Agent Teams), и внутри оркестратора." },
+
+  // Central Structural Joint of Level 3
+  { id: "orch", label: "Оркестратор", tier: "t3", kind: "sage", r: 21, x: 356, y: 392, lp: "right",
+    desc: "Дирижёр / «пакет с пакетами»: управляет несколькими агентами, рантайм-харнесами и моделями в одном пространстве. Запускает параллельные потоки задач в отдельных рабочих папках, распределяет роли между моделями и собирает результаты на ревью." },
+  { id: "worktrees", label: "Отдельные рабочие папки", tier: "t3", kind: "bud", r: 4.8, x: 184, y: 360, lp: "left",
+    desc: "Изолированные рабочие папки с кодом (git worktree): каждый параллельный агент правит свою ветку и не перезаписывает чужие файлы." },
+  { id: "multi_models", label: "Харнесы и модели", tier: "t3", kind: "bud", r: 4.8, x: 492, y: 368, lp: "right",
+    desc: "В одном окне можно сочетать разные рантайм-харнесы и модели под разные роли: дорогую модель — на архитектуру и сложный разбор, дешёвую — на рутину." },
+  { id: "task_flows", label: "Задачи и ревью", tier: "t3", kind: "bud", r: 4.8, x: 502, y: 402, lp: "right",
+    desc: "Очередь и параллельные сессии задач в одном пространстве: видно, кто работает, кто ждёт подтверждения человека, и можно проверить и слить готовые изменения." },
+
+  // Orchestrator examples (pale terracotta + dotted stems)
+  { id: "t3", label: "T3 Code", tier: "t3", kind: "example", r: 6.5, x: 238, y: 418, lp: "bottom",
+    desc: "Пример кросс-вендорного оркестратора: объединяет Antigravity, Claude Code, Codex и другие харнесы в одном окне — позволяет параллельно запускать разных агентов и комбинировать модели разных компаний." },
+  { id: "codex_app", label: "Codex App", tier: "t3", kind: "example", r: 6, x: 148, y: 412, lp: "bottom",
+    desc: "Пример оркестратора (командного центра) от одной корпорации — OpenAI: управляет параллельными агентами Codex и задачами, но по умолчанию замыкает внутри экосистемы OpenAI." },
+  { id: "more_orch", label: "и другие", tier: "t3", kind: "example", r: 4, x: 78, y: 394, lp: "bottom",
+    desc: "Список открытый: помимо интерактивных окон управления существуют автономные конвейерные оркестраторы поверх трекеров задач (например, OpenAI Symphony)." },
+
+  // ── TIER 02: HARNESS & AGENT (LOWER-MID) ──
+  // Level 2B: Project Harness (rules around Agent & team)
+  { id: "proj_h", label: "Проектный харнес", sub: "правила конкретного проекта", tier: "t2", kind: "sage", r: 15.5, x: 456, y: 492, lp: "bottom",
+    desc: "Второй слой, который в индустрии тоже называют «харнесом» (Harness Engineering): онбординг и правила именно вашего проекта — памятка «как у нас принято», автопроверки качества и песочница. Общий для всего проекта: по нему работают и один агент, и вся команда." },
+  { id: "agents_md", label: "Памятка проекта", tier: "t2", kind: "bud", r: 4.6, x: 564, y: 462, lp: "right",
+    desc: "Инструкция для новичка (AGENTS.md, документация, стандарты): где что лежит, какой у нас стиль, чего нельзя трогать и в каком порядке делать задачи." },
+  { id: "linters", label: "Автопроверки", tier: "t2", kind: "bud", r: 4.8, x: 582, y: 492, lp: "right",
+    desc: "Встроенный контролёр качества (автоматические проверки стиля и ошибок в коде — линтеры, плюс автотесты): проверяет каждый шаг и возвращает ошибки агенту ещё до того, как результат увидит человек." },
+  { id: "proj_sandbox", label: "Песочница", tier: "t2", kind: "bud", r: 4.6, x: 566, y: 520, lp: "right",
+    desc: "Изолированная безопасная среда для запуска самого приложения: агент проверяет, как реально работает продукт, не рискуя сломать живой сервис для пользователей." },
+
+  // Active Agent Hub (centered on main spine!)
+  { id: "agent", label: "Агент", sub: "= модель + рантайм + цель", tier: "t2", kind: "crimson", r: 16.5, x: 356, y: 568, lp: "right",
+    desc: "Живой исполнитель = Модель + Рантайм-харнес + Цель. В отличие от обычного чата, агент сам работает в цикле «подумал → сделал действие → посмотрел на результат → исправил», пока задача не решена." },
+  { id: "loop", label: "Цикл действий", tier: "t2", kind: "bud", r: 4.8, x: 212, y: 568, lp: "left",
+    desc: "Сердце агента, которое крутит рантайм-харнес: агент не сдаётся после первой попытки, а проверяет результат каждого шага. Если с первого раза не вышло или решение не сработало, он смотрит, что пошло не так, пробует другой способ и повторяет цикл, пока задача не будет выполнена — или его не остановят лимиты либо человек." },
+
+  // Level 2A: Runtime Harness (wraps Model directly below)
+  { id: "run_h", label: "Рантайм-харнес", sub: "делает из модели агента", tier: "t2", kind: "sage", r: 19, x: 356, y: 662, lp: "bottom",
+    desc: "Первый слой, который называют «харнесом», — готовая оболочка вокруг голой модели: переводит её текст в реальные действия (вызов инструментов), крутит цикл действий, держит память и сжимает переписку, спрашивает разрешения перед опасными шагами и позволяет откатить ошибки." },
+  { id: "sandbox", label: "Безопасность и права", tier: "t2", kind: "bud", r: 4.8, x: 184, y: 618, lp: "left",
+    desc: "Предохранитель и контроль доступа: перед опасным действием (удалить файл, отправить письмо, запустить рискованную команду) харнес спрашивает подтверждение у человека и даёт откатить изменения." },
+  { id: "compaction", label: "Память и сжатие", tier: "t2", kind: "bud", r: 4.8, x: 196, y: 658, lp: "left",
+    desc: "Хранит историю разговора и подкладывает нужные файлы, а когда диалог упирается в лимит — аккуратно сжимает старое (compaction), чтобы беседа не оборвалась." },
+  { id: "tool_call", label: "Вызов инструментов", tier: "t2", kind: "bud", r: 5, x: 226, y: 694, lp: "left",
+    desc: "Переводит текст модели в реальные действия (tool calling: файлы, терминал, браузер, почта и подключённые сервисы через MCP) и возвращает ей результат." },
+
+  // Vendor runtime harnesses branching right (examples)
+  { id: "antigravity", label: "Antigravity", tier: "t2", kind: "example", r: 6.5, x: 546, y: 590, lp: "right",
+    desc: "Пример рантайм-харнеса (Google): агентная платформа со встроенным /swarm, субагентами и поддержкой разных моделей." },
+  { id: "codex", label: "Codex", tier: "t2", kind: "example", r: 6.2, x: 562, y: 618, lp: "right",
+    desc: "Пример рантайм-харнеса (OpenAI): агент и терминальный инструмент (CLI) — по умолчанию завязан на модели OpenAI, но поддерживает и кастомный API." },
+  { id: "claude_code", label: "Claude Code", tier: "t2", kind: "example", r: 6.5, x: 570, y: 646, lp: "right",
+    desc: "Пример рантайм-харнеса (Anthropic): с субагентами и встроенными Agent Teams (роевым режимом)." },
+  { id: "more_harness", label: "и другие", tier: "t2", kind: "example", r: 4, x: 544, y: 674, lp: "right",
+    desc: "Список открытый: помимо этих примеров есть Grok Build (бывш. Cursor), Devin Desktop (бывш. Windsurf), OpenCode, Cline, Aider и десятки других агентных харнесов." },
+
+  // ── TIER 01: MODEL / LLM (BOTTOM ROOTS) ──
+  { id: "llm", label: "Модель (LLM)", tier: "t1", kind: "crimson", r: 15, x: 356, y: 774, lp: "right",
+    desc: "Чистый интеллект («мозг»): получает контекст и отдаёт только текст или намерение вызвать инструмент. Сама по себе без памяти между запросами и без рук. Ниже — несколько актуальных примеров моделей." },
+
+  { id: "neon", label: "Gemini 4 Neon", tier: "t1", kind: "example", r: 6, x: 168, y: 824, lp: "bottom",
+    desc: "Пример модели (Google): семейство Gemini 4 — баланс кодинга, рассуждения и скорости с окном контекста 1M токенов." },
+  { id: "astra", label: "GPT-6.3 Astra", tier: "t1", kind: "example", r: 6, x: 276, y: 838, lp: "bottom",
+    desc: "Пример модели (OpenAI): флагманская мультимодальная модель с длительным режимом работы и сильной генерацией кода." },
+  { id: "opus", label: "Claude Opus 5.5", tier: "t1", kind: "example", r: 6.2, x: 392, y: 838, lp: "bottom",
+    desc: "Пример модели (Anthropic): фронтир-модель для сложного рассуждения, агентного кодинга и больших миграций." },
+  { id: "deepseek", label: "DeepSeek", tier: "t1", kind: "example", r: 5.8, x: 494, y: 824, lp: "bottom",
+    desc: "Пример модели: дешёвая и быстрая модель — в кросс-вендорной связке её выгодно ставить на рутинные подзадачи и проверки." },
+  { id: "more_llm", label: "и другие", tier: "t1", kind: "example", r: 4, x: 568, y: 806, lp: "bottom",
+    desc: "Список открытый: здесь показаны лишь несколько примеров моделей (также есть линейки Grok, Qwen, Llama, Mistral и десятки других)." }
+];
+
+const EDGES = [
+  // Tier 1: LLM -> Example models (dotted stems = "пример")
+  { s: "llm", t: "neon", bend: 22, dotted: true },
+  { s: "llm", t: "astra", bend: 10, dotted: true },
+  { s: "llm", t: "opus", bend: -10, dotted: true },
+  { s: "llm", t: "deepseek", bend: -20, dotted: true },
+  { s: "llm", t: "more_llm", bend: -28, dotted: true },
+
+  // Tier 1 -> Tier 2 (Central spine upward + direct intelligence link to Agent)
+  { s: "llm", t: "run_h", bend: -10, spine: true, label: "внутри рантайма" },
+  { s: "llm", t: "agent", vine: "llmToAgent", label: "интеллект" },
+
+  // Tier 2: Runtime Harness branches
+  { s: "run_h", t: "sandbox", bend: 22, label: "подтверждения и откат" },
+  { s: "run_h", t: "compaction", bend: 16, label: "длинный диалог" },
+  { s: "run_h", t: "tool_call", bend: 14, label: "даёт руки" },
+  { s: "run_h", t: "loop", bend: 32, label: "крутит цикл" },
+  { s: "run_h", t: "antigravity", bend: -18, dotted: true },
+  { s: "run_h", t: "codex", bend: -10, dotted: true },
+  { s: "run_h", t: "claude_code", bend: 8, dotted: true },
+  { s: "run_h", t: "more_harness", bend: 22, dotted: true },
+
+  // Runtime Harness + tools + loop -> Agent
+  { s: "run_h", t: "agent", bend: 12, spine: true, label: "делает агента" },
+  { s: "tool_call", t: "agent", bend: 18, label: "руки" },
+  { s: "loop", t: "agent", bend: -10, label: "автономность" },
+
+  // Agent -> Orchestrator (main scale-up) + Project Harness (project rules -> Agent & Team) + Orchestrator -> Runtime Harness
+  { s: "agent", t: "orch", bend: -10, spine: true, label: "много агентов" },
+  { s: "proj_h", t: "agent", bend: -32, labelT: 0.72, label: "правила → агенту" },
+  { s: "proj_h", t: "agents_md", bend: -14, label: "как у нас принято" },
+  { s: "proj_h", t: "linters", bend: 10, label: "контроль качества" },
+  { s: "proj_h", t: "proj_sandbox", bend: -38, labelT: 0.54, label: "безопасный запуск" },
+  { s: "proj_h", t: "orch", bend: 14, label: "правила → команде" },
+  { s: "orch", t: "run_h", vine: "orchToRun", alwaysArrow: true, label: "управляет харнесами" },
+
+  // Tier 3: Orchestrator -> mechanisms + examples + coordination modes (Subagents & Swarm)
+  { s: "orch", t: "worktrees", bend: 18, label: "изоляция веток" },
+  { s: "orch", t: "multi_models", bend: -22, label: "роли моделей" },
+  { s: "orch", t: "task_flows", bend: 44, labelT: 0.42, label: "параллельные задачи" },
+  { s: "orch", t: "t3", bend: -14, dotted: true },
+  { s: "orch", t: "codex_app", bend: 28, dotted: true },
+  { s: "orch", t: "more_orch", bend: 30, dotted: true },
+  { s: "orch", t: "subagents", bend: 22, label: "дерево задач" },
+  { s: "subagents", t: "ctx_iso", bend: 14, label: "главная польза" },
+  { s: "subagents", t: "sub_tree", bend: -14, label: "структура" },
+
+  // Swarm: peer-to-peer coordination mode
+  { s: "orch", t: "swarm", bend: -22, label: "роевой режим" },
+  { s: "swarm", t: "board", bend: -10, rosette: true, label: "пул задач" },
+  { s: "swarm", t: "peer_chat", bend: 10, rosette: true, label: "общение" },
+  { s: "swarm", t: "coordinator", bend: -10, rosette: true, label: "гибрид" },
+
+  // Tier 3 -> Tier 4: Software Factory
+  { s: "orch", t: "factory", bend: -14, spine: true, label: "исполнение" },
+
+  // Tier 4: Strict sequential Factory flow (Specs IN -> Factory -> OTK -> Auto-delivery -> Telemetry)
+  { s: "specs", t: "factory", bend: -16, label: "постановка задачи" },
+  { s: "specs", t: "criteria", bend: 14, label: "что значит готово" },
+  { s: "factory", t: "dark_f", bend: -12, label: "без ручного ревью" },
+  { s: "factory", t: "otk", bend: -10, spine: true, label: "внешняя приёмка" },
+  { s: "otk", t: "holdout", bend: 14, label: "вне доступа агента" },
+  { s: "otk", t: "twins", bend: -14, label: "копия среды" },
+  { s: "otk", t: "cicd", bend: -24, spine: true, label: "проверено → релиз" },
+  { s: "cicd", t: "telemetry", bend: -42, labelT: 0.74, label: "мониторинг" },
+
+  // Sweeping botanical feedback vines (strictly automatic rework loops: OTK fail -> Orch, Telemetry -> Orch)
+  { s: "otk", t: "orch", vine: "innerLeft", dashed: true, alwaysArrow: true, label: "провал → фикс" },
+  { s: "telemetry", t: "orch", vine: "right", dashed: true, alwaysArrow: true, label: "сбой → задача" }
+];
+
+const nodeById = {};
+const adj = {};
+NODES.forEach(n => {
+  n.hx = n.x;
+  n.hy = n.y;
+  n.vx = 0;
+  n.vy = 0;
+  nodeById[n.id] = n;
+  adj[n.id] = new Set();
+});
+
+EDGES.forEach(e => {
+  e.sn = nodeById[e.s];
+  e.tn = nodeById[e.t];
+  adj[e.s].add(e.t);
+  adj[e.t].add(e.s);
+});
+
+const plate = document.getElementById("plate");
+const canvas = document.getElementById("treeCanvas");
+const ctx = canvas.getContext("2d");
+
+let cw = WORLD_W;
+let ch = WORLD_H;
+let dpr = Math.min(window.devicePixelRatio || 1, 2);
+const cam = { x: 0, y: 0, scale: 1 };
+
+function fitCanvas(resetView = true) {
+  const rect = plate.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10) return;
+  const nextW = Math.max(240, Math.round(rect.width));
+  const nextH = Math.max(200, Math.round(rect.height));
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  if (!resetView && cw > 0 && ch > 0) {
+    // Keep current viewport center & zoom level smoothly across window resizes
+    const worldCenterX = (cw / 2 - cam.x) / cam.scale;
+    const worldCenterY = (ch / 2 - cam.y) / cam.scale;
+    cw = nextW;
+    ch = nextH;
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+    cam.x = cw / 2 - worldCenterX * cam.scale;
+    cam.y = ch / 2 - worldCenterY * cam.scale;
+    return;
+  }
+
+  cw = nextW;
+  ch = nextH;
+  canvas.width = Math.round(cw * dpr);
+  canvas.height = Math.round(ch * dpr);
+  const padX = 24;
+  const padY = 20;
+  const s = Math.min((cw - padX) / WORLD_W, (ch - padY) / WORLD_H);
+  cam.scale = Math.max(0.35, s);
+  cam.x = (cw - WORLD_W * cam.scale) / 2;
+  cam.y = (ch - WORLD_H * cam.scale) / 2;
+}
+
+function screenToWorld(sx, sy) {
+  return { x: (sx - cam.x) / cam.scale, y: (sy - cam.y) / cam.scale };
+}
+
+function edgeBezier(e) {
+  const a = e.sn, b = e.tn;
+  if (e.vine === "innerLeft") {
+    return { x0: a.x, y0: a.y, c1x: 304, c1y: 174, c2x: 302, c2y: 312, x1: b.x, y1: b.y };
+  }
+  if (e.vine === "right") {
+    return { x0: a.x, y0: a.y, c1x: 702, c1y: 386, c2x: 584, c2y: 496, x1: b.x, y1: b.y };
+  }
+  if (e.vine === "orchToRun") {
+    const mx = (a.x + b.x) / 2 - 94;
+    return { x0: a.x, y0: a.y, c1x: mx, c1y: a.y + (b.y - a.y) * 0.26, c2x: mx, c2y: a.y + (b.y - a.y) * 0.76, x1: b.x, y1: b.y };
+  }
+  if (e.vine === "llmToAgent") {
+    const mx = (a.x + b.x) / 2 + 106;
+    return { x0: a.x, y0: a.y, c1x: mx, c1y: a.y + (b.y - a.y) * 0.18, c2x: mx - 24, c2y: a.y + (b.y - a.y) * 0.72, x1: b.x, y1: b.y };
+  }
+
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  const nx = -dy / dist;
+  const ny = dx / dist;
+  const bend = e.bend || 0;
+
+  const c1x = a.x + dx * 0.34 + nx * bend;
+  const c1y = a.y + dy * 0.34 + ny * bend;
+  const c2x = a.x + dx * 0.68 - nx * (bend * 0.45);
+  const c2y = a.y + dy * 0.68 - ny * (bend * 0.45);
+  return { x0: a.x, y0: a.y, c1x, c1y, c2x, c2y, x1: b.x, y1: b.y };
+}
+
+function cubicPoint(b, t) {
+  const u = 1 - t;
+  return {
+    x: u*u*u*b.x0 + 3*u*u*t*b.c1x + 3*u*t*t*b.c2x + t*t*t*b.x1,
+    y: u*u*u*b.y0 + 3*u*u*t*b.c1y + 3*u*t*t*b.c2y + t*t*t*b.y1
+  };
+}
+
+function cubicTangent(b, t) {
+  const u = 1 - t;
+  const dx = 3*u*u*(b.c1x - b.x0) + 6*u*t*(b.c2x - b.c1x) + 3*t*t*(b.x1 - b.c2x);
+  const dy = 3*u*u*(b.c1y - b.y0) + 6*u*t*(b.c2y - b.c1y) + 3*t*t*(b.y1 - b.c2y);
+  return Math.atan2(dy, dx);
+}
+
+function findRimPoint(b, atEnd, radius) {
+  const targetX = atEnd ? b.x1 : b.x0;
+  const targetY = atEnd ? b.y1 : b.y0;
+  const minDist = radius + 2.5;
+  let t = atEnd ? 1 : 0;
+  const step = atEnd ? -0.008 : 0.008;
+  for (let i = 0; i < 110; i++) {
+    t += step;
+    if (t <= 0.04 || t >= 0.96) break;
+    const p = cubicPoint(b, t);
+    if (Math.hypot(p.x - targetX, p.y - targetY) >= minDist) {
+      const ang = cubicTangent(b, t);
+      return { x: p.x, y: p.y, angle: atEnd ? ang : ang + Math.PI };
+    }
+  }
+  const p = cubicPoint(b, atEnd ? 0.85 : 0.15);
+  const ang = cubicTangent(b, atEnd ? 0.85 : 0.15);
+  return { x: p.x, y: p.y, angle: atEnd ? ang : ang + Math.PI };
+}
+
+function drawArrowhead(tip, color, len = 7) {
+  const spread = 0.44;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(tip.x, tip.y);
+  ctx.lineTo(tip.x - len * Math.cos(tip.angle - spread), tip.y - len * Math.sin(tip.angle - spread));
+  ctx.lineTo(tip.x - len * 0.72 * Math.cos(tip.angle), tip.y - len * 0.72 * Math.sin(tip.angle));
+  ctx.lineTo(tip.x - len * Math.cos(tip.angle + spread), tip.y - len * Math.sin(tip.angle + spread));
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+}
+
+let hoveredNode = null;
+let pinnedNode = null;
+let draggedNode = null;
+let isPanning = false;
+let panStart = { x: 0, y: 0, cx: 0, cy: 0 };
+let pointerMoved = false;
+
+function nodeVisible(n) {
+  const focus = hoveredNode || pinnedNode;
+  if (!focus) return true;
+  return n.id === focus.id || adj[focus.id].has(n.id);
+}
+
+function edgeVisible(e) {
+  const focus = hoveredNode || pinnedNode;
+  if (!focus) return true;
+  return e.s === focus.id || e.t === focus.id;
+}
+
+function draw() {
+  const T = THEMES[plateMode];
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+
+  ctx.save();
+  ctx.translate(cam.x, cam.y);
+  ctx.scale(cam.scale, cam.scale);
+
+  const focus = hoveredNode || pinnedNode;
+  const hasFilter = Boolean(focus);
+
+  // PASS 0: Subtle tier dividers & left margin numbering (04 -> 01)
+  TIERS.forEach((tr, idx) => {
+    const tierLit = !focus || focus.tier === tr.id;
+    if (idx > 0) {
+      ctx.beginPath();
+      ctx.moveTo(16, tr.yStart);
+      ctx.lineTo(WORLD_W - 16, tr.yStart);
+      ctx.strokeStyle = T.tierLine;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    ctx.save();
+    ctx.globalAlpha = tierLit ? 0.92 : 0.25;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.font = '600 9.5px "Roboto Mono", ui-monospace, Menlo, monospace';
+    ctx.fillStyle = T.tierNum;
+    ctx.fillText(tr.num, 18, tr.yLabel);
+
+    ctx.font = '600 8.2px "Roboto Mono", ui-monospace, Menlo, monospace';
+    ctx.fillStyle = T.inkMuted;
+    const titleLines = Array.isArray(tr.title) ? tr.title : [tr.title];
+    let curY = tr.yLabel + 13;
+    titleLines.forEach(line => {
+      ctx.fillText(line, 18, curY);
+      curY += 10.5;
+    });
+    if (tr.sub) {
+      ctx.font = '400 8px "Roboto Mono", ui-monospace, Menlo, monospace';
+      ctx.fillText(tr.sub, 18, curY + 1);
+    }
+    ctx.restore();
+  });
+
+  // PASS 1: Organic S-curved botanical stems
+  EDGES.forEach(e => {
+    const b = edgeBezier(e);
+    e._b = b;
+    const lit = edgeVisible(e);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(b.x0, b.y0);
+    ctx.bezierCurveTo(b.c1x, b.c1y, b.c2x, b.c2y, b.x1, b.y1);
+
+    if (e.dashed) ctx.setLineDash([3.5, 3.5]);
+    else if (e.dotted) ctx.setLineDash([1.6, 3.4]);
+
+    if (!hasFilter) {
+      ctx.strokeStyle = T.stem;
+      ctx.globalAlpha = e.dotted ? 0.62 : (e.spine ? 0.92 : (e.rosette ? 0.85 : 0.74));
+      ctx.lineWidth = e.spine ? 1.15 : (e.rosette ? 0.9 : 0.85);
+    } else if (lit) {
+      const isWarmFocus = focus && (focus.kind === "crimson" || focus.kind === "example");
+      const activeStem = focus ? (isWarmFocus ? T.stemActive : T.stemActiveGray) : T.stem;
+      ctx.strokeStyle = activeStem;
+      ctx.globalAlpha = 0.95;
+      ctx.lineWidth = focus ? 1.35 : 1.1;
+    } else {
+      ctx.strokeStyle = T.stemDim;
+      ctx.globalAlpha = 0.65;
+      ctx.lineWidth = 0.7;
+    }
+
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // PASS 3: Nodes
+  NODES.forEach(n => {
+    const lit = nodeVisible(n);
+    const isFocused = focus && focus.id === n.id;
+
+    ctx.save();
+    ctx.globalAlpha = !hasFilter ? 1 : (lit ? 1 : 0.14);
+
+    if (isFocused) {
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r + 6, 0, Math.PI * 2);
+      ctx.fillStyle = (n.kind === "crimson" || n.kind === "example") ? T.auraCrimson : T.auraGray;
+      ctx.fill();
+    }
+
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+
+    if (n.kind === "crimson") {
+      ctx.fillStyle = isFocused ? T.crimsonLight : T.crimson;
+      ctx.fill();
+    } else if (n.kind === "example") {
+      ctx.fillStyle = isFocused ? T.exampleActive : T.example;
+      ctx.fill();
+    } else if (n.kind === "sage") {
+      ctx.fillStyle = isFocused ? T.sageActive : T.sage;
+      ctx.fill();
+    } else {
+      ctx.fillStyle = isFocused ? T.budActive : T.bud;
+      ctx.fill();
+    }
+    ctx.restore();
+  });
+
+  // PASS 4: Faint converging stems clipped strictly inside translucent sage hubs
+  NODES.forEach(hub => {
+    if (hub.kind !== "sage") return;
+    const hubLit = !hasFilter || nodeVisible(hub);
+    if (!hubLit) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(hub.x, hub.y, hub.r, 0, Math.PI * 2);
+    ctx.clip();
+    EDGES.forEach(e => {
+      if (e.sn.id !== hub.id && e.tn.id !== hub.id) return;
+      if (hasFilter && !edgeVisible(e)) return;
+      const b = e._b;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(b.x0, b.y0);
+      ctx.bezierCurveTo(b.c1x, b.c1y, b.c2x, b.c2y, b.x1, b.y1);
+      if (e.dashed) ctx.setLineDash([3.5, 3.5]);
+      else if (e.dotted) ctx.setLineDash([1.6, 3.4]);
+      ctx.globalAlpha = !hasFilter ? 0.26 : 0.22;
+      ctx.strokeStyle = T.stem;
+      ctx.lineWidth = 0.65;
+      ctx.stroke();
+      ctx.restore();
+    });
+    ctx.restore();
+  });
+
+  // PASS 4B: Persistent quiet direction markers on downward/feedback arcs + full arrowheads on pin
+  if (!hasFilter) {
+    ctx.save();
+    ctx.globalAlpha = 0.85;
+    EDGES.forEach(e => {
+      if (!e.alwaysArrow || !e._b) return;
+      const p = cubicPoint(e._b, 0.52);
+      const ang = cubicTangent(e._b, 0.52);
+      drawArrowhead({ x: p.x, y: p.y, angle: ang }, T.stem, 5.8);
+    });
+    ctx.restore();
+  } else if (pinnedNode) {
+    const isWarmPin = focus && (focus.kind === "crimson" || focus.kind === "example");
+    const arrowColor = isWarmPin ? T.stemActive : T.stemActiveGray;
+    EDGES.forEach(e => {
+      if (!edgeVisible(e) || !e._b) return;
+      const tipEnd = findRimPoint(e._b, true, e.tn.r);
+      drawArrowhead(tipEnd, arrowColor);
+      if (e.bidirectional) {
+        const tipStart = findRimPoint(e._b, false, e.sn.r);
+        drawArrowhead(tipStart, arrowColor);
+      }
+    });
+  } else {
+    const isWarmHover = focus && (focus.kind === "crimson" || focus.kind === "example");
+    const arrowColor = isWarmHover ? T.stemActive : T.stemActiveGray;
+    EDGES.forEach(e => {
+      if (!e.alwaysArrow || !edgeVisible(e) || !e._b) return;
+      const tipEnd = findRimPoint(e._b, true, e.tn.r);
+      drawArrowhead(tipEnd, arrowColor, 6.2);
+    });
+  }
+
+  // PASS 5: Editorial labels
+  NODES.forEach(n => {
+    const lit = nodeVisible(n);
+    const isFocused = focus && focus.id === n.id;
+
+    ctx.save();
+    ctx.globalAlpha = !hasFilter ? (n.kind === "bud" ? 0.84 : 0.96) : (lit ? 1 : 0.14);
+
+    const isMajor = n.r >= 12;
+    const fs = isMajor ? 10.8 : (n.kind === "bud" ? 8.6 : (n.kind === "example" ? 9 : 9.4));
+    const fw = isMajor || isFocused ? 600 : (n.kind === "example" ? 400 : 500);
+    ctx.font = `${fw} ${fs}px "Roboto Mono", ui-monospace, Menlo, monospace`;
+
+    let tx = n.x;
+    let ty = n.y;
+    const pad = n.r + 5.5;
+    if (n.lp === "top") {
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ty = n.y - pad - (n.sub ? 11 : 0);
+    } else if (n.lp === "bottom") {
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ty = n.y + pad;
+    } else if (n.lp === "left") {
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      tx = n.x - pad;
+      if (n.sub) ty = n.y - 5.5;
+    } else {
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      tx = n.x + pad;
+      if (n.sub) ty = n.y - 5.5;
+    }
+
+    ctx.lineWidth = 3.6;
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = T.halo;
+    ctx.strokeText(n.label, tx, ty);
+
+    const isWarm = n.kind === "crimson" || n.kind === "example";
+    ctx.fillStyle = isFocused ? (isWarm ? T.crimson : T.ink) : ((n.kind === "bud" || n.kind === "example") ? T.inkMuted : T.ink);
+    ctx.fillText(n.label, tx, ty);
+
+    if (n.sub) {
+      ctx.font = '400 8px "Roboto Mono", ui-monospace, Menlo, monospace';
+      const subY = n.lp === "bottom" ? ty + 13.5 : ty + 12.5;
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = T.halo;
+      ctx.strokeText(n.sub, tx, subY);
+      ctx.fillStyle = T.inkMuted;
+      ctx.fillText(n.sub, tx, subY);
+    }
+    ctx.restore();
+  });
+
+  // PASS 6: Active edge captions on hover/click
+  if (focus) {
+    ctx.font = '500 8.2px "Roboto Mono", ui-monospace, Menlo, monospace';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    EDGES.forEach(e => {
+      if (!edgeVisible(e) || !e.label) return;
+      const pt = cubicPoint(e._b, e.labelT || 0.5);
+      ctx.lineWidth = 3.4;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = T.halo;
+      ctx.strokeText(e.label, pt.x, pt.y);
+      const isWarmFocus = focus.kind === "crimson" || focus.kind === "example";
+      ctx.fillStyle = isWarmFocus ? T.crimson : T.edgeCapGray;
+      ctx.fillText(e.label, pt.x, pt.y);
+    });
+  }
+
+  ctx.restore();
+
+  // PASS 7 (screen space): Delicate dotted leader line from pinned node to its tooltip
+  if (pinnedNode && tipRect) {
+    const sx = cam.x + pinnedNode.x * cam.scale;
+    const sy = cam.y + pinnedNode.y * cam.scale;
+    const closestX = Math.max(tipRect.left, Math.min(sx, tipRect.left + tipRect.w));
+    const closestY = Math.max(tipRect.top, Math.min(sy, tipRect.top + tipRect.h));
+    const dx = closestX - sx;
+    const dy = closestY - sy;
+    const dist = Math.hypot(dx, dy);
+    const startOff = pinnedNode.r * cam.scale + 4;
+    if (dist > startOff + 4) {
+      const hoverOther = Boolean(hoveredNode && hoveredNode !== pinnedNode);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(sx + (dx / dist) * startOff, sy + (dy / dist) * startOff);
+      ctx.lineTo(closestX, closestY);
+      ctx.setLineDash([2, 3]);
+      ctx.strokeStyle = (pinnedNode.kind === "crimson" || pinnedNode.kind === "example") ? T.stemActive : T.stemActiveGray;
+      ctx.globalAlpha = hoverOther ? 0.16 : 0.48;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
+// Editorial panel
+const edKickerWrap = document.getElementById("edKickerWrap");
+const edDot = document.getElementById("edDot");
+const edKicker = document.getElementById("edKicker");
+const edTitle = document.getElementById("edTitle");
+const edDesc = document.getElementById("edDesc");
+const edSublabel = document.getElementById("edSublabel");
+const edNeighbors = document.getElementById("edNeighbors");
+
+const TIER_NAMES = {
+  t1: "01 · МОДЕЛЬ (ЯДРО)",
+  t2: "02 · ОДИН АГЕНТ (АГЕНТ И СРЕДА)",
+  t3: "03 · МНОГО АГЕНТОВ (КООРДИНАЦИЯ)",
+  t4: "04 · FACTORY (КОНВЕЙЕР)"
+};
+
+const DEFAULT_EDITORIAL = {
+  title: "От фундамента модели к замкнутой фабрике ПО",
+  desc: "Снизу вверх растёт масштаб системы: в корнях — голая LLM, над ней один агент с двумя слоями обвязки (рантайм-харнес даёт руки, проектный харнес задаёт правила проекта), выше — координация многих агентов (оркестратор, субагенты и рой), а на вершине — сквозной конвейер Software Factory. Кликни на любой узел, чтобы подсветить его связи.",
+  sublabel: "Ключевые узлы иерархии",
+  ids: ["factory", "otk", "orch", "subagents", "swarm", "proj_h", "agent", "run_h", "llm"]
+};
+
+function dotColor(kind) {
+  const T = THEMES[plateMode];
+  if (kind === "crimson") return T.crimson;
+  if (kind === "example") return T.example;
+  return T.sageSolid;
+}
+
+function renderEditorial() {
+  const focus = hoveredNode || pinnedNode;
+  if (pinnedNode) {
+    nodeTooltip.classList.toggle("dimmed", Boolean(hoveredNode && hoveredNode !== pinnedNode));
+  }
+  if (focus) {
+    edKickerWrap.style.display = "flex";
+    edDot.style.background = dotColor(focus.kind);
+    edKicker.textContent = TIER_NAMES[focus.tier];
+    edTitle.textContent = focus.label;
+    edDesc.textContent = focus.desc;
+    const nbs = Array.from(adj[focus.id]);
+    edSublabel.textContent = `Прямые связи (${nbs.length})`;
+    renderJumps(nbs);
+    return;
+  }
+
+  edKickerWrap.style.display = "none";
+  edTitle.textContent = DEFAULT_EDITORIAL.title;
+  edDesc.textContent = DEFAULT_EDITORIAL.desc;
+  edSublabel.textContent = DEFAULT_EDITORIAL.sublabel;
+  renderJumps(DEFAULT_EDITORIAL.ids);
+}
+
+const nodeTooltip = document.getElementById("nodeTooltip");
+const tipDot = document.getElementById("tipDot");
+const tipKicker = document.getElementById("tipKicker");
+const tipTitle = document.getElementById("tipTitle");
+const tipSub = document.getElementById("tipSub");
+const tipDesc = document.getElementById("tipDesc");
+const tipLinks = document.getElementById("tipLinks");
+const tipClose = document.getElementById("tipClose");
+
+let tipCustomOffset = null; // { dx, dy } relative to pinned node screen center when user drags tooltip
+let tipRect = null;
+let tipDragging = false;
+let tipDragStart = { px: 0, py: 0, left: 0, top: 0 };
+let lastTipKey = "";
+
+// Allow scrolling long tooltip without zooming the graph underneath
+nodeTooltip.addEventListener("wheel", (evt) => {
+  evt.stopPropagation();
+}, { passive: true });
+
+function rectHitsPoint(left, top, w, h, px, py, pad) {
+  return px >= left - pad && px <= left + w + pad && py >= top - pad && py <= top + h + pad;
+}
+
+function positionTooltip(force = false) {
+  if (!pinnedNode) {
+    tipRect = null;
+    lastTipKey = "";
+    return;
+  }
+  const key = `${pinnedNode.id}|${pinnedNode.x.toFixed(2)}|${pinnedNode.y.toFixed(2)}|${cam.x.toFixed(2)}|${cam.y.toFixed(2)}|${cam.scale.toFixed(4)}|${cw}|${ch}|${tipCustomOffset ? tipCustomOffset.dx.toFixed(1) + "," + tipCustomOffset.dy.toFixed(1) : ""}`;
+  if (!force && key === lastTipKey) return;
+  lastTipKey = key;
+  const sx = cam.x + pinnedNode.x * cam.scale;
+  const sy = cam.y + pinnedNode.y * cam.scale;
+  const tw = nodeTooltip.offsetWidth || 268;
+  const th = nodeTooltip.offsetHeight || 140;
+  const minX = 12, maxX = Math.max(12, cw - tw - 12);
+  const minY = 12, maxY = Math.max(12, ch - th - 46);
+
+  let left, top;
+
+  if (tipCustomOffset) {
+    left = Math.max(minX, Math.min(maxX, sx + tipCustomOffset.dx));
+    top = Math.max(minY, Math.min(maxY, sy + tipCustomOffset.dy));
+  } else {
+    const gap = Math.max(28, pinnedNode.r * cam.scale + 26);
+    const candidates = [
+      { left: sx - tw / 2, top: sy - gap - th },           // above
+      { left: sx - tw / 2, top: sy + gap },                // below
+      { left: sx - gap - tw, top: sy - th / 2 },           // left
+      { left: sx + gap, top: sy - th / 2 },                // right
+      { left: sx - gap * 0.7 - tw, top: sy - gap - th },   // top-left
+      { left: sx + gap * 0.7, top: sy - gap - th },        // top-right
+      { left: sx - gap * 0.7 - tw, top: sy + gap },        // bottom-left
+      { left: sx + gap * 0.7, top: sy + gap }              // bottom-right
+    ];
+
+    const activeNbIds = adj[pinnedNode.id];
+    const activeEdges = EDGES.filter(e => e.s === pinnedNode.id || e.t === pinnedNode.id);
+
+    let bestScore = Infinity;
+    let bestPos = { left: minX, top: minY };
+
+    candidates.forEach(c => {
+      const cl = Math.max(minX, Math.min(maxX, c.left));
+      const ct = Math.max(minY, Math.min(maxY, c.top));
+      let score = 0;
+
+      // Penalize clamping distortion (keeps tooltip naturally clear of walls)
+      score += (Math.abs(cl - c.left) + Math.abs(ct - c.top)) * 1.4;
+
+      // Heavy penalty for overlapping the clicked node itself or its label
+      if (rectHitsPoint(cl, ct, tw, th, sx, sy, pinnedNode.r * cam.scale + 18)) score += 1600;
+      const lblOffX = pinnedNode.lp === "left" ? -64 : (pinnedNode.lp === "right" ? 64 : 0);
+      const lblOffY = pinnedNode.lp === "top" ? -24 : (pinnedNode.lp === "bottom" ? 24 : 0);
+      if (rectHitsPoint(cl, ct, tw, th, sx + lblOffX * cam.scale, sy + lblOffY * cam.scale, 20)) score += 900;
+
+      // Heavy penalty for covering any directly connected neighbor node or its label
+      NODES.forEach(n => {
+        if (n.id === pinnedNode.id) return;
+        const nx = cam.x + n.x * cam.scale;
+        const ny = cam.y + n.y * cam.scale;
+        const isNb = activeNbIds.has(n.id);
+        if (rectHitsPoint(cl, ct, tw, th, nx, ny, n.r * cam.scale + (isNb ? 22 : 8))) {
+          score += isNb ? 750 : 28;
+        }
+        if (isNb) {
+          const nOffX = n.lp === "left" ? -56 : (n.lp === "right" ? 56 : 0);
+          const nOffY = n.lp === "top" ? -20 : (n.lp === "bottom" ? 20 : 0);
+          if (rectHitsPoint(cl, ct, tw, th, nx + nOffX * cam.scale, ny + nOffY * cam.scale, 18)) score += 450;
+        }
+      });
+
+      // Penalty for covering active edge curves & edge labels
+      activeEdges.forEach(e => {
+        if (!e._b) return;
+        [0.3, 0.5, 0.7].forEach(t => {
+          const pt = cubicPoint(e._b, t);
+          const ex = cam.x + pt.x * cam.scale;
+          const ey = cam.y + pt.y * cam.scale;
+          if (rectHitsPoint(cl, ct, tw, th, ex, ey, 14)) score += 260;
+        });
+      });
+
+      // Gentle tie-breaker: prefer closer to node
+      const dist = Math.hypot((cl + tw / 2) - sx, (ct + th / 2) - sy);
+      score += dist * 0.15;
+
+      if (score < bestScore) {
+        bestScore = score;
+        bestPos = { left: cl, top: ct };
+      }
+    });
+
+    left = bestPos.left;
+    top = bestPos.top;
+  }
+
+  nodeTooltip.style.left = `${Math.round(left)}px`;
+  nodeTooltip.style.top = `${Math.round(top)}px`;
+  tipRect = { left, top, w: tw, h: th };
+}
+
+// Drag tooltip freely around the node's centroid
+nodeTooltip.addEventListener("pointerdown", (evt) => {
+  if (evt.target.closest("button")) return;
+  evt.stopPropagation();
+  tipDragging = true;
+  nodeTooltip.classList.add("dragging");
+  const curLeft = parseFloat(nodeTooltip.style.left) || 0;
+  const curTop = parseFloat(nodeTooltip.style.top) || 0;
+  tipDragStart = { px: evt.clientX, py: evt.clientY, left: curLeft, top: curTop };
+  nodeTooltip.setPointerCapture(evt.pointerId);
+});
+
+nodeTooltip.addEventListener("pointermove", (evt) => {
+  if (!tipDragging || !pinnedNode) return;
+  evt.stopPropagation();
+  const tw = nodeTooltip.offsetWidth || 268;
+  const th = nodeTooltip.offsetHeight || 140;
+  const minX = 12, maxX = Math.max(12, cw - tw - 12);
+  const minY = 12, maxY = Math.max(12, ch - th - 46);
+  const nextLeft = Math.max(minX, Math.min(maxX, tipDragStart.left + (evt.clientX - tipDragStart.px)));
+  const nextTop = Math.max(minY, Math.min(maxY, tipDragStart.top + (evt.clientY - tipDragStart.py)));
+
+  const sx = cam.x + pinnedNode.x * cam.scale;
+  const sy = cam.y + pinnedNode.y * cam.scale;
+  tipCustomOffset = { dx: nextLeft - sx, dy: nextTop - sy };
+
+  nodeTooltip.style.left = `${Math.round(nextLeft)}px`;
+  nodeTooltip.style.top = `${Math.round(nextTop)}px`;
+  tipRect = { left: nextLeft, top: nextTop, w: tw, h: th };
+});
+
+nodeTooltip.addEventListener("pointerup", (evt) => {
+  if (!tipDragging) return;
+  evt.stopPropagation();
+  tipDragging = false;
+  nodeTooltip.classList.remove("dragging");
+  try { nodeTooltip.releasePointerCapture(evt.pointerId); } catch {}
+});
+
+function syncTooltip() {
+  tipCustomOffset = null;
+  if (!pinnedNode) {
+    tipRect = null;
+    lastTipKey = "";
+    nodeTooltip.classList.remove("open", "dimmed");
+    nodeTooltip.setAttribute("aria-hidden", "true");
+    return;
+  }
+  tipDot.style.background = dotColor(pinnedNode.kind);
+  tipKicker.textContent = TIER_NAMES[pinnedNode.tier];
+  tipTitle.textContent = pinnedNode.label;
+  if (pinnedNode.sub) {
+    tipSub.textContent = pinnedNode.sub;
+    tipSub.style.display = "block";
+  } else {
+    tipSub.style.display = "none";
+  }
+  tipDesc.textContent = pinnedNode.desc;
+
+  tipLinks.innerHTML = "";
+  const nbs = Array.from(adj[pinnedNode.id]);
+  nbs.forEach(id => {
+    const nb = nodeById[id];
+    if (!nb) return;
+    const btn = document.createElement("button");
+    btn.className = "tip-jump";
+    btn.textContent = `→ ${nb.label}`;
+    btn.addEventListener("click", (evt) => {
+      evt.stopPropagation();
+      pinnedNode = nb;
+      renderEditorial();
+      syncTooltip();
+    });
+    tipLinks.appendChild(btn);
+  });
+
+  nodeTooltip.classList.add("open");
+  nodeTooltip.classList.toggle("dimmed", Boolean(hoveredNode && hoveredNode !== pinnedNode));
+  nodeTooltip.setAttribute("aria-hidden", "false");
+  positionTooltip(true);
+}
+
+tipClose.addEventListener("click", (evt) => {
+  evt.stopPropagation();
+  pinnedNode = null;
+  renderEditorial();
+  syncTooltip();
+});
+
+window.addEventListener("keydown", (evt) => {
+  if (evt.key === "Escape" && pinnedNode) {
+    pinnedNode = null;
+    renderEditorial();
+    syncTooltip();
+  }
+});
+
+function renderJumps(ids) {
+  edNeighbors.innerHTML = "";
+  ids.forEach(id => {
+    const n = nodeById[id];
+    if (!n) return;
+    const btn = document.createElement("button");
+    btn.className = "nb-link";
+    const d = document.createElement("span");
+    d.className = "leg-dot";
+    d.style.background = dotColor(n.kind);
+    btn.appendChild(d);
+    btn.appendChild(document.createTextNode(n.label));
+    btn.addEventListener("click", () => {
+      pinnedNode = n;
+      renderEditorial();
+      syncTooltip();
+    });
+    edNeighbors.appendChild(btn);
+  });
+}
+
+function hitTest(wx, wy) {
+  let best = null, bestD = Infinity;
+  for (let i = 0; i < NODES.length; i++) {
+    const n = NODES[i];
+    const d = Math.hypot(wx - n.x, wy - n.y);
+    const hr = Math.max(n.r + 7, 13);
+    if (d <= hr && d < bestD) { best = n; bestD = d; }
+  }
+  return best;
+}
+
+canvas.addEventListener("pointermove", (evt) => {
+  const r = canvas.getBoundingClientRect();
+  const sx = evt.clientX - r.left;
+  const sy = evt.clientY - r.top;
+  const w = screenToWorld(sx, sy);
+
+  if (draggedNode) {
+    if (Math.hypot(w.x - draggedNode.x, w.y - draggedNode.y) > 1.5) pointerMoved = true;
+    draggedNode.x = w.x;
+    draggedNode.y = w.y;
+    draggedNode.vx = 0;
+    draggedNode.vy = 0;
+    return;
+  }
+
+  if (isPanning) {
+    const dx = sx - panStart.x;
+    const dy = sy - panStart.y;
+    if (Math.hypot(dx, dy) > 2) pointerMoved = true;
+    cam.x = panStart.cx + dx;
+    cam.y = panStart.cy + dy;
+    return;
+  }
+
+  const hit = hitTest(w.x, w.y);
+  if (hit !== hoveredNode) {
+    hoveredNode = hit;
+    canvas.classList.toggle("pointing", Boolean(hit));
+    renderEditorial();
+  }
+});
+
+canvas.addEventListener("pointerdown", (evt) => {
+  const r = canvas.getBoundingClientRect();
+  const sx = evt.clientX - r.left;
+  const sy = evt.clientY - r.top;
+  const w = screenToWorld(sx, sy);
+  pointerMoved = false;
+
+  const hit = hitTest(w.x, w.y);
+  if (hit) {
+    draggedNode = hit;
+    hoveredNode = hit;
+    canvas.classList.add("dragging");
+    canvas.setPointerCapture(evt.pointerId);
+  } else {
+    isPanning = true;
+    panStart = { x: sx, y: sy, cx: cam.x, cy: cam.y };
+    canvas.classList.add("dragging");
+    canvas.setPointerCapture(evt.pointerId);
+  }
+});
+
+canvas.addEventListener("pointerup", (evt) => {
+  if (draggedNode) {
+    if (!pointerMoved) {
+      pinnedNode = (pinnedNode === draggedNode) ? null : draggedNode;
+      renderEditorial();
+      syncTooltip();
+    }
+    draggedNode = null;
+    canvas.classList.remove("dragging");
+    try { canvas.releasePointerCapture(evt.pointerId); } catch {}
+    return;
+  }
+  if (isPanning) {
+    if (!pointerMoved) {
+      pinnedNode = null;
+      renderEditorial();
+      syncTooltip();
+    }
+    isPanning = false;
+    canvas.classList.remove("dragging");
+    try { canvas.releasePointerCapture(evt.pointerId); } catch {}
+  }
+});
+
+canvas.addEventListener("pointerleave", () => {
+  if (!draggedNode && hoveredNode) {
+    hoveredNode = null;
+    canvas.classList.remove("pointing");
+    renderEditorial();
+  }
+});
+
+// Zoom only the middle graph canvas on wheel / trackpad pinch (pinned bars stay fixed)
+plate.addEventListener("wheel", (evt) => {
+  evt.preventDefault();
+  evt.stopPropagation();
+  const r = canvas.getBoundingClientRect();
+  const sx = evt.clientX - r.left;
+  const sy = evt.clientY - r.top;
+  const sensitivity = evt.ctrlKey ? 0.01 : 0.0024;
+  const factor = Math.exp(-evt.deltaY * sensitivity);
+  const ns = Math.max(0.35, Math.min(4.0, cam.scale * factor));
+  cam.x = sx - (sx - cam.x) * (ns / cam.scale);
+  cam.y = sy - (sy - cam.y) * (ns / cam.scale);
+  cam.scale = ns;
+}, { passive: false });
+
+// Prevent macOS Safari/Chrome trackpad pinch from browser-zooming pinned top/bottom panels
+window.addEventListener("wheel", (evt) => {
+  if (evt.ctrlKey) evt.preventDefault();
+}, { passive: false });
+let lastGestureScale = 1;
+plate.addEventListener("gesturestart", (evt) => {
+  evt.preventDefault();
+  lastGestureScale = 1;
+}, { passive: false });
+plate.addEventListener("gesturechange", (evt) => {
+  evt.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  const sx = typeof evt.clientX === "number" ? evt.clientX - r.left : cw / 2;
+  const sy = typeof evt.clientY === "number" ? evt.clientY - r.top : ch / 2;
+  const ratio = evt.scale / (lastGestureScale || 1);
+  lastGestureScale = evt.scale;
+  const ns = Math.max(0.35, Math.min(4.0, cam.scale * ratio));
+  cam.x = sx - (sx - cam.x) * (ns / cam.scale);
+  cam.y = sy - (sy - cam.y) * (ns / cam.scale);
+  cam.scale = ns;
+}, { passive: false });
+document.addEventListener("gesturestart", (evt) => evt.preventDefault(), { passive: false });
+document.addEventListener("gesturechange", (evt) => evt.preventDefault(), { passive: false });
+
+function zoomBy(factor) {
+  const cx = cw / 2, cy = ch / 2;
+  const ns = Math.max(0.35, Math.min(4.0, cam.scale * factor));
+  cam.x = cx - (cx - cam.x) * (ns / cam.scale);
+  cam.y = cy - (cy - cam.y) * (ns / cam.scale);
+  cam.scale = ns;
+}
+
+document.getElementById("zoomIn").addEventListener("click", () => zoomBy(1.22));
+document.getElementById("zoomOut").addEventListener("click", () => zoomBy(0.82));
+document.getElementById("zoomReset").addEventListener("click", () => {
+  pinnedNode = null;
+  fitCanvas(true);
+  renderEditorial();
+  syncTooltip();
+});
+
+const togglePlate = document.getElementById("togglePlate");
+togglePlate.addEventListener("click", () => {
+  plateMode = (plateMode === "paper") ? "night" : "paper";
+  plate.classList.toggle("night", plateMode === "night");
+  document.body.classList.toggle("night", plateMode === "night");
+  togglePlate.textContent = (plateMode === "paper") ? "ночь" : "день";
+  renderEditorial();
+  if (pinnedNode) tipDot.style.background = dotColor(pinnedNode.kind);
+});
+
+let lastTs = performance.now();
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  NODES.forEach(n => {
+    if (n === draggedNode) return;
+    let tx = n.hx;
+    let ty = n.hy;
+    if (draggedNode && adj[n.id].has(draggedNode.id)) {
+      tx += (draggedNode.x - draggedNode.hx) * 0.22;
+      ty += (draggedNode.y - draggedNode.hy) * 0.22;
+    }
+    n.vx = (n.vx + (tx - n.x) * 34 * dt) * 0.78;
+    n.vy = (n.vy + (ty - n.y) * 34 * dt) * 0.78;
+    if (Math.abs(n.vx) > 0.02 || Math.abs(n.vy) > 0.02 || Math.abs(tx - n.x) > 0.05 || Math.abs(ty - n.y) > 0.05) {
+      n.x += n.vx * dt;
+      n.y += n.vy * dt;
+    } else {
+      n.x = tx;
+      n.y = ty;
+    }
+  });
+
+  draw();
+  if (pinnedNode) positionTooltip();
+  requestAnimationFrame(loop);
+}
+
+fitCanvas(true);
+renderEditorial();
+draw();
+
+if (typeof ResizeObserver !== "undefined") {
+  new ResizeObserver(() => {
+    fitCanvas(false);
+    draw();
+    if (pinnedNode) positionTooltip();
+  }).observe(plate);
+}
+window.addEventListener("resize", () => {
+  fitCanvas(false);
+  draw();
+  if (pinnedNode) positionTooltip();
+});
+if (document.fonts && document.fonts.load) {
+  Promise.all([
+    document.fonts.load('400 12px "Roboto Mono"'),
+    document.fonts.load('500 12px "Roboto Mono"'),
+    document.fonts.load('600 12px "Roboto Mono"')
+  ]).then(() => {
+    draw();
+    if (pinnedNode) positionTooltip();
+  }).catch(() => {});
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

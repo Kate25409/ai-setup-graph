@@ -1,0 +1,5 @@
+# Publish only the standalone graph page and optional social preview image
+*
+!.gitignore
+!index.html
+!preview.png
