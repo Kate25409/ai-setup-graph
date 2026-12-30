@@ -113,20 +113,32 @@
     position: absolute;
     left: 14px;
     top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
     font-family: var(--rm-font);
     font-size: 9.5px;
     color: #5b6358;
+    z-index: 6;
+  }
+
+  .plate-credit a {
+    color: inherit;
     text-decoration: none;
     opacity: 0.82;
     border-bottom: 1px solid transparent;
     transition: color 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
-    z-index: 6;
   }
 
-  .plate-credit:hover {
+  .plate-credit a:hover {
     color: var(--accent-hover);
     border-bottom-color: var(--accent-hover);
     opacity: 1;
+  }
+
+  .plate-credit .plate-sep {
+    opacity: 0.45;
+    user-select: none;
   }
 
   .plate.night .plate-credit {
@@ -174,7 +186,7 @@
     border-top-color: #969f92;
   }
 
-  @media (max-width: 640px) {
+  @media (max-width: 740px) {
     .plate-legend {
       top: 32px;
       flex-wrap: wrap;
@@ -507,7 +519,11 @@
   <div class="plate" id="plate">
     <canvas id="treeCanvas"></canvas>
 
-    <a class="plate-credit" href="https://t.me/how_to_count_anything" target="_blank" rel="noopener noreferrer">@how_to_count_anything</a>
+    <div class="plate-credit">
+      <a href="https://t.me/how_to_count_anything" target="_blank" rel="noopener noreferrer">@how_to_count_anything</a>
+      <span class="plate-sep" aria-hidden="true">·</span>
+      <a href="https://habr.com/ru/articles/1127018/" target="_blank" rel="noopener noreferrer">статья на Хабре ↗</a>
+    </div>
 
     <div class="plate-legend">
       <span class="leg-item"><span class="leg-dot" style="background:var(--dot-crimson);"></span>понятие</span>
